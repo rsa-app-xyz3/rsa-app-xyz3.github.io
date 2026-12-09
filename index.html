@@ -204,7 +204,7 @@ const bacaJam = v => {
 const fmtJam = t => { t=((t%1440)+1440)%1440; return pad(Math.floor(t/60))+'.'+pad(t%60); };
 const HARI=['minggu','senin','selasa','rabu','kamis','jumat','sabtu'];
 const BULAN=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
-const JAM = {"RJP":"Start RJP","Meninggal":"Jam meninggal"};
+const JAM = {"RJP":"Jam RJP terakhir","Meninggal":"Jam meninggal"};
 const ISI = {
  "Mapping ICU": `# icu kresna:
 dewasa kosong
@@ -484,7 +484,7 @@ kedalaman cm
 suara paru kanan kiri sama +
 suara lambung -
 premed`,
- "RJP": t => Array.from({length:9},(_,i)=>`${fmtJam(t+i*2)} -> nadi karotis tidak teraba, ekg asistol -> dilakukan rjp 2 menit${i%2===0?` + inj epi ke ${i/2+1}`:''}`).join('\n'),
+ "RJP": t => Array.from({length:9},(_,i)=>`${fmtJam(t-16+i*2)} -> nadi karotis tidak teraba, ekg asistol -> dilakukan rjp 2 menit${i%2===0?' + inj epi ke ':''}`).join('\n'),
  "Meninggal": t => { const d=new Date(); const j=fmtJam(t)+' wib';
    return `${j}
 nadi karotis tidak teraba
