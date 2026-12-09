@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ketikan IGD</title>
+<meta name="claude:search" content="A clean, minimal emergency-department note tool. Tap normal physical-exam phrases in a vertical list to copy them, fill patient identity, complaints, vitals, exam, diagnosis and plan, tick attached lab, chest X-ray, ECG, other test or clinical video results, copy grouped ready-made templates (IGD, IC, emergency, ward, clinic) from a full-width panel below, then generate a formatted consult report or copy just its SBAR body that is copied to the clipboard and shown in a side notepad. Soft, low-glare grey two-column layout with one muted teal accent, like a tidy clinical form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, quiet, fast — a tool used mid-shift
+   IDEA: a clean ward form; chips like pre-printed normal findings
+   PICTURE: the form itself, with the generated note beside it
+   COLOUR/TYPE: white + ink, one scrub-teal accent; Instrument Sans + JetBrains Mono for the note
+   LAYOUT: form left, note right; stacks below 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#dcdcd6,#1e2223);--card:light-dark(#e6e5df,#262b2c);--ink:light-dark(#33393a,#c9cfcd);
+--mute:light-dark(#6e7472,#8a9290);--line:light-dark(#cfcec7,#343a3b);--acc:light-dark(#3f7d74,#5fa79c);
+--accSoft:light-dark(#d3ddd8,#2c3d3a);--field:light-dark(#eeede8,#222728);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(3vw,14px) 32px}
+.top{display:flex;align-items:baseline;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.top h1 span{color:var(--acc)}
+.top small{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:stretch}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.lbl{font-size:13px;color:var(--mute);font-weight:500;margin:0 0 8px}
+.col{display:flex;flex-direction:column;gap:14px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <small>Ctrl / ⌘ + Enter untuk membuat ketikan</small>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+
+<style>
+.chips{display:flex;flex-direction:column;gap:6px}
+.chip{text-align:left;font:inherit;font-size:14px;padding:9px 12px;min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--acc)}
+.chip:focus-visible,.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chip.ok{background:var(--accSoft);border-color:var(--acc);color:var(--acc)}
+</style>
+      <section class="card" aria-label="Salin cepat">
+        <p class="lbl">Pemfis normal — klik untuk salin</p>
+        <div class="chips" id="chips"></div>
+      </section>
+
+<style>
+form{display:flex;flex-direction:column;gap:12px;margin:0}
+.idrow{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,.8fr) minmax(0,.8fr);gap:10px;align-items:end}
+@media(max-width:600px){.idrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.idrow .seg,.idrow .f-nama{grid-column:1/-1}}
+.f label{display:block;font-size:13px;color:var(--mute);margin:0 0 5px;font-weight:500}
+.f input,.f textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:10px 12px;transition:border-color .15s}
+.f textarea{resize:vertical;line-height:1.45}
+.f input:focus,.f textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;height:46px}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--field);color:var(--mute);padding:0 12px;cursor:pointer;flex:1}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#f1f1ec,#1a1e1f)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.checks{display:flex;flex-direction:column;gap:6px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--field);cursor:pointer;font-size:15px}
+.ck input{width:18px;height:18px;accent-color:var(--acc);flex:none;margin:0}
+.ckx input[type=text]{flex:1;min-width:6em;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+.ckx input[type=text]:focus{outline:none;border-color:var(--acc)}
+.ck:has(input:checked){border-color:var(--acc);background:var(--accSoft)}
+.actions{display:flex;gap:10px;margin-top:4px}
+.btn{font:inherit;font-weight:600;font-size:15px;min-height:46px;border-radius:10px;padding:0 18px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.eq{flex:none;width:112px;padding:0}
+.btn.main{flex:1;background:var(--acc);border-color:var(--acc);color:light-dark(#f1f1ec,#1a1e1f)}
+.btn.main:hover{filter:brightness(1.04)}
+.btn:hover{border-color:var(--acc)}
+</style>
+      <section class="card" aria-label="Data pasien">
+        <form id="form" autocomplete="off">
+          <div class="idrow">
+            <div class="f"><label>Salam</label>
+              <div class="seg" id="seg" role="group" aria-label="Waktu salam">
+                <button type="button" data-v="pagi">P</button><button type="button" data-v="siang">S</button><button type="button" data-v="sore">SO</button><button type="button" data-v="malam">M</button>
+              </div>
+            </div>
+            <div class="f f-nama"><label for="nama">Nama</label><input id="nama"></div>
+            <div class="f"><label for="kelamin">Kelamin</label><input id="kelamin"></div>
+            <div class="f"><label for="umur">Umur (th)</label><input id="umur" inputmode="numeric"></div>
+          </div>
+          <div class="f"><label for="keluhan">Keluhan (S)</label><textarea id="keluhan" rows="5"></textarea></div>
+          <div class="two">
+            <div class="f"><label for="ttv">TTV</label><textarea id="ttv" rows="3"></textarea></div>
+            <div class="f"><label for="pemfis">Pemfis</label><textarea id="pemfis" rows="3"></textarea></div>
+          </div>
+          <div class="f"><label for="diagnosis">Diagnosis — satu per baris</label><textarea id="diagnosis" rows="3"></textarea></div>
+          <div class="f"><label for="plan">Plan / terapi IGD — satu per baris</label><textarea id="plan" rows="5"></textarea></div>
+          <div class="checks">
+            <label class="ck"><input type="checkbox" id="ckLab"><span>Hasil lab (DL, GDS, fungsi ginjal, elektrolit) terlampir</span></label>
+            <label class="ck"><input type="checkbox" id="ckRo"><span>Hasil rontgen thorax terlampir</span></label>
+            <label class="ck"><input type="checkbox" id="ckEkg"><span>Hasil EKG terlampir</span></label>
+            <label class="ck ckx"><input type="checkbox" id="ckLain"><span>Hasil</span><input type="text" id="lain" placeholder="troponin, albumin, tiroid…" aria-label="Pemeriksaan tambahan"><span>terlampir</span></label>
+            <label class="ck"><input type="checkbox" id="ckVid"><span>Video klinis terlampir</span></label>
+          </div>
+          <div class="actions">
+            <button class="btn main" type="submit">Buat Ketikan IGD</button>
+            <button class="btn eq" type="button" id="sbar">SBAR</button>
+            <button class="btn eq" type="button" id="reset">Reset</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+<style>
+.note{display:flex;flex-direction:column;min-height:420px;flex:1}
+.note .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.note .head .lbl{margin:0}
+.note .tools{display:flex;gap:6px}
+.note .tools .btn{min-height:36px;font-size:13px;padding:0 12px;font-weight:500}
+#catatan{flex:1;width:100%;min-height:380px;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:14px;resize:none}
+#catatan:focus{outline:none;border-color:var(--acc)}
+@media(max-width:900px){#catatan{min-height:340px;resize:vertical}}
+</style>
+    <div class="col">
+    <section class="card note" aria-label="Hasil ketikan">
+      <div class="head">
+        <p class="lbl">Ketikan &amp; catatan</p>
+        <div class="tools">
+          <button class="btn" type="button" id="salin">Salin</button>
+          <button class="btn" type="button" id="kosong">Kosongkan</button>
+        </div>
+      </div>
+      <textarea id="catatan" placeholder="Hasil ketikan muncul di sini dan otomatis tersalin. Bisa juga dipakai sebagai catatan bebas."></textarea>
+    </section>
+    </div>
+  </div>
+
+<style>
+.tplcard{margin-top:18px}
+.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px 16px;align-items:start}
+.grp h2{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 8px;letter-spacing:.02em}
+.jrow{display:flex;gap:6px}.jrow .chip{flex:1}
+.jam{width:78px;flex:none;font:inherit;font-size:16px;text-align:center;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:0 6px}
+.jam:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.chip.kosong{background:light-dark(#e2d8c6,#332d24);border-color:light-dark(#cdbfa6,#4a4033);border-style:dashed;color:light-dark(#7a6a52,#a8987f)}
+.chip.kosong:hover{border-color:light-dark(#b09c7c,#6b5c47)}
+</style>
+  <section class="card tplcard" aria-label="Template salin cepat">
+    <p class="lbl">Template — klik untuk salin</p>
+    <div class="tplgrid" id="tpl"></div>
+  </section>
+</div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const PEMFIS = ["CA (-/-), SI (-/-)","lnn ttb","SDV reg (+/+), rh (-/-), wh (-/-)","S1 S2 reg, murmur (-), gallop (-)","flat, supel, BU (+), NT (-)","AH (+/+), WPK <2s"];
+
+let toastT;
+const toast = msg => { const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1600); };
+
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    try { const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }
+    catch(_){ return false; }
+  }
+}
+const flash = el => { el.classList.add('ok'); setTimeout(()=>el.classList.remove('ok'),450); };
+
+// Chips pemfis
+const chips = $('#chips');
+chips.innerHTML = PEMFIS.map((t,i)=>`<button class="chip" type="button" data-i="${i}"></button>`).join('');
+chips.querySelectorAll('.chip').forEach(b=>{
+  b.textContent = PEMFIS[b.dataset.i];
+  b.addEventListener('click', async()=>{ if(await copy(PEMFIS[b.dataset.i])){ flash(b); toast('Tersalin: '+PEMFIS[b.dataset.i]); } });
+});
+
+// Template salin cepat
+const pad = n => String(n).padStart(2,'0');
+// "1230", "12:30", "12.30", "9.5" -> menit sejak 00.00; kosong -> jam sekarang
+const bacaJam = v => {
+  v = (v||'').trim();
+  if(!v){ const d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  let h,m; const x=v.match(/^(\d{1,2})\s*[.:,]\s*(\d{1,2})$/), y=v.match(/^(\d{3,4})$/), z=v.match(/^(\d{1,2})$/);
+  if(x){h=+x[1];m=+x[2];} else if(y){h=+v.slice(0,-2);m=+v.slice(-2);} else if(z){h=+z[1];m=0;} else return null;
+  if(h>23||m>59) return null; return h*60+m;
+};
+const fmtJam = t => { t=((t%1440)+1440)%1440; return pad(Math.floor(t/60))+'.'+pad(t%60); };
+const HARI=['minggu','senin','selasa','rabu','kamis','jumat','sabtu'];
+const BULAN=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
+const JAM = {"RJP":"Start RJP","Meninggal":"Jam meninggal"};
+const ISI = {
+ "Mapping ICU": `# icu kresna:
+dewasa kosong
+antrian
+
+picu kosong
+antrian
+
+===
+
+# icu aj 5:
+iso kosong
+antrian
+
+non iso kosong
+antrian
+
+===
+
+# icu wiku:
+kosong
+op hari ini
+antrian`,
+ "Kesimpulan Inggris": `Overall health status: good
+
+1. Physical examination
+Normal, no abnormalities found on physical examination
+Normal color vision
+
+2. Laboratory examination
+Laboratory results within normal limits, no evidence of anemia or systemic infection
+- Complete blood count: within normal limits
+- Fasting blood glucose: within normal limits
+- Urea and creatinine: within normal limits
+- Urinalysis: within normal limits
+
+3. Chest X-ray
+Impression (adult PA/AP chest radiograph):
+- No pulmonary abnormalities
+- Normal heart size`,
+ "Kesimpulan Indo": `Kondisi kesehatan secara umum cukup baik
+
+1. Pemeriksaan fisik
+Normal, tidak ditemukan kelainan pada pemeriksaan fisik
+Pasien tidak buta warna
+
+2. Pemeriksaan laboratorium
+Pemeriksaan laboratorium dalam batas normal, tidak ditemukan anemia ataupun tanda infeksi secara umum
+- Hematologi rutin: dalam batas normal
+- Gula darah puasa: dalam batas normal
+- Ureum dan kreatinin: dalam batas normal
+- Urin rutin: dalam batas normal
+
+3. Pemeriksaan radiologi thorax
+Kesan thorax PA/AP dewasa:
+- Pulmo tak tampak kelainan
+- Besar cor normal`,
+ "Saran Inggris": `1. Maintain a balanced diet
+- Include sources of carbohydrates, protein, vegetables, fruit, and dairy; drink at least 2-3 L of water daily
+- Limit fatty, fried, high-carbohydrate, and sugary foods
+2. Engage in regular physical activity to improve fitness
+3. Get adequate rest
+4. Maintain good hygiene and a healthy lifestyle`,
+ "Saran Indo": `1. Lakukan diit seimbang
+- Makanan sumber karbohidrat, protein, sayur, buah dan susu, minum air putih minimal 2-3 L sehari
+- Hindari makanan berlemak, berminyak, tinggi karbohidrat dan manis
+2. Lakukan olahraga teratur untuk meningkatkan kebugaran
+3. Istirahat cukup
+4. Lakukan pola hidup bersih dan sehat`,
+ "Pemfis Inggris": `Head, eyes, ears, nose, throat examination
+Head: normocephalic, atraumatic, no scars, no facial pallor
+Conclusion: normal
+Eyes: pink conjunctivae, anicteric sclerae, pupils equal, round, and reactive to light (direct and consensual)
+Conclusion: normal
+Ears: no tragal tenderness, no pain on pinna traction, no external auditory canal edema, no cerumen
+Conclusion: normal
+Nose: no sinus tenderness, no deformity, no septal deviation
+Conclusion: normal
+
+Neck examination
+Throat: uvula midline, tonsils T1-T1, no tonsillar exudate, crypts not widened, no pharyngeal erythema
+Conclusion: normal
+Neck: trachea midline, no thyromegaly
+Conclusion: normal
+Lymph nodes: no palpable lymphadenopathy, non-tender
+Conclusion: normal
+
+Chest and lung examination
+Lungs: symmetrical chest expansion, no chest wall lesions, normal tactile fremitus, resonant to percussion, vesicular breath sounds bilaterally, no added sounds
+Conclusion: normal
+
+Cardiovascular examination
+Heart: regular rate and rhythm, normal S1 S2, no murmurs
+Conclusion: normal
+
+Back examination / nervous system
+Nervous system: deep tendon reflexes normal and symmetrical (biceps, triceps, patellar); Hoffmann's and Trömner signs negative bilaterally; Babinski sign negative bilaterally (plantar responses flexor)
+Conclusion: normal
+
+Abdominal examination
+Abdomen: flat, non-distended, soft, normal bowel sounds, tympanic, non-tender, no hepatosplenomegaly
+Conclusion: normal
+
+Extremity, musculoskeletal, and joint examination
+Musculoskeletal/joints: full range of motion, muscle strength 5/5 in all extremities, normal tone
+Conclusion: normal
+Skin: warm extremities, no edema, no wounds or scars
+Conclusion: normal
+
+Gynecology examination
+Not performed`,
+ "Pemfis Indo": `Head, eyes, ears, nose, throat examination
+Kepala: normocephal, jejas/bekas luka (-), muka pucat (-)
+Kesimpulan: normal
+Mata: konjungtiva pink, sklera tidak ikterik, pupil isokor, refleks cahaya direk/indirek (+/+)
+Kesimpulan: normal
+Telinga: nyeri tekan tragus (-), nyeri tarik telinga (-), edema CAE (-), serumen (-)
+Kesimpulan: normal
+Hidung: nyeri tekan pangkal hidung, pipi, dahi (-), deformitas (-), septum deviasi (-)
+Kesimpulan: normal
+
+Neck examination
+Tenggorokan: uvula letak tengah, tonsil T1-T1, detritus (-), kripta normal, dinding faring hiperemis (-)
+Kesimpulan: normal
+Leher: deviasi trakea (-), pembesaran tiroid (-)
+Kesimpulan: normal
+Kelenjar getah bening: tidak teraba, nyeri tekan (-)
+Kesimpulan: normal
+
+Chest and lung examination
+Paru: pernapasan torakoabdominal, pengembangan dada simetris, jejas (-), fremitus raba normal, perkusi sonor, suara napas vesikuler
+Kesimpulan: normal
+
+Cardiovascular examination
+Jantung: BJ1-BJ2 reguler, bising jantung (-)
+Kesimpulan: normal
+
+Back examination / sistem saraf
+Sistem saraf: refleks fisiologis biseps N/N, triseps N/N, patella N/N; refleks patologis Hoffmann-Tromner (-/-), Babinski (-/-)
+Kesimpulan: normal
+
+Abdominal examination
+Abdomen: dinding abdomen datar, distensi (-), supel, bising usus (+) normal, timpani, nyeri tekan (-), hepar dan lien tidak teraba
+Kesimpulan: normal
+
+Extremity, musculoskeletal, and joint examination
+Muskuloskeletal/sendi: gerakan bebas, kekuatan otot 5/5, tonus normal
+Kesimpulan: normal
+Kulit: akral hangat, edema (-), jejas/bekas luka (-)
+Kesimpulan: normal
+
+Gynecology examination
+Tidak dilakukan pemeriksaan`,
+ "Sesak Kardio": `pasien datang dengan keluhan utama sesak napas
+sesak napas dirasakan sejak
+batuk 
+demam 
+
+sesak memberat saat aktivitas 
+sesak memberat saat berbaring 
+terbangun malam karena sesak 
+kaki bengkak 
+
+riw sesak sebelumnya 
+riw merokok 
+
+rpd: -
+rpo: -`,
+ "Penurunan Kesadaran": `pasien datang dengan keluhan utama penurunan kesadaran
+penurunan kesadaran dirasakan sejak
+
+rpd: -
+rpo: -`,
+ "Sesak Paru": `pasien datang dengan keluhan utama sesak napas
+sesak napas dirasakan sejak
+batuk 
+demam 
+
+riw sesak sebelumnya 
+riw merokok 
+
+rpd: -
+rpo: -`,
+ "Nyeri Dada": `pasien datang dengan keluhan utama nyeri dada
+nyeri dada dirasakan sejak
+
+nyeri dirasakan seperti 
+menjalar ke lengan kiri / rahang 
+terasa menembus punggung 
+keringat dingin 
+mual , muntah 
+sesak , kaki bengkak 
+
+nyeri dirasakan terus menerus / hilang timbul
+dirasakan terutama saat aktivitas fisik berat
+nyeri tidak membaik dengan istirahat
+
+riw keluhan serupa sebelumnya 
+
+fr: merokok 
+rpd: -
+rpo: -`,
+ "Kelemahan Anggota Gerak": `pasien datang dengan keluhan utama kelemahan anggota gerak
+kelemahan anggota gerak dirasakan sejak
+
+rpd: -
+rpo: -`,
+ "Nyeri Kepala": `pasien datang dengan keluhan utama nyeri kepala
+nyeri kepala dirasakan sejak
+
+rpd: -
+rpo: -`,
+ "Pusing Berputar": `pasien datang dengan keluhan utama pusing berputar
+pusing berputar dirasakan sejak
+mual , muntah 
+keluhan telinga 
+
+rpd: vertigo +
+rpo: -`,
+ "Demam": `pasien datang dengan keluhan utama demam
+demam dirasakan sejak
+
+rpd: -
+rpo: -`,
+ "Nyeri Ulu Hati": `pasien datang dengan keluhan utama nyeri ulu hati
+nyeri ulu hati dirasakan sejak
+mual , muntah 
+
+fr: suka minum kopi, suka makan pedas, sering telat makan
+rpd: asam lambung 
+rpo: -`,
+ "Nyeri Perut": `pasien datang dengan keluhan utama nyeri perut
+nyeri perut dirasakan sejak
+mual , muntah 
+demam 
+keluhan bak , keluhan bab 
+
+rpd: -
+rpo: -`,
+ "Nyeri Pinggang": `pasien datang dengan keluhan utama nyeri pinggang
+nyeri pinggang dirasakan sejak
+mual , muntah 
+demam 
+keluhan bak 
+
+riw keluhan serupa sebelumnya 
+
+rpd: -
+rpo: -`,
+ "Mual Muntah": `pasien datang dengan keluhan utama mual muntah
+mual muntah sebanyak x, dirasakan sejak
+makan minum berkurang , nyeri perut 
+demam 
+keluhan bak , keluhan bab 
+
+rpd: -
+rpo: -`,
+ "Diare": `pasien datang dengan keluhan utama diare
+diare dirasakan sejak
+lendir -, darah -
+nyeri perut , mual , muntah 
+demam 
+
+rpd: -
+rpo: -`,
+ "Ranap": `cek lab 2 tabung
+ekg
+ro thorax`,
+ "Tindakan": `meminta ic tindakan
+keluarga setuju
+ttd +`,
+ "Laporan Meninggal": `skk +
+discharge summary +
+lapor dpjp +`,
+ "Intubasi": `melakukan intubasi dengan ett no
+kedalaman cm
+suara paru kanan kiri sama +
+suara lambung -
+premed`,
+ "RJP": t => Array.from({length:9},(_,i)=>`${fmtJam(t+i*2)} -> nadi karotis tidak teraba, ekg asistol -> dilakukan rjp 2 menit${i%2===0?` + inj epi ke ${i/2+1}`:''}`).join('\n'),
+ "Meninggal": t => { const d=new Date(); const j=fmtJam(t)+' wib';
+   return `${j}
+nadi karotis tidak teraba
+tidak ada usaha napas
+pupil midriasis maksimal, rc -/-, rk -/-
+akral dingin
+ekg true asistol
+
+pasien meninggal pada ${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}, jam ${j}
+dinyatakan meninggal dunia di depan keluarga dan tenaga kesehatan
+keluarga menerima dengan ikhlas`; },
+ "ICU": `meminta ic bundle icu
+keluarga setuju
+ttd +`,
+ "HCU": `meminta ic bundle hcu
+keluarga setuju
+ttd +`,
+ "Antikoagulan": `meminta ic antikoagulan
+menjelaskan risiko / efek samping antikoagulan
+keluarga setuju
+ttd +`,
+ "Anestesi": `meminta ic anestesi
+keluarga setuju
+ttd +`,
+ "Transfusi": `meminta ic transfusi
+menjelaskan risiko / efek samping transfusi
+keluarga setuju
+ttd +`,
+ "HD dan Transfusi": `meminta ic hd dan transfusi
+keluarga setuju
+ttd +`,
+ "Kontras": `meminta ic kontras
+menjelaskan risiko / efek samping zat kontras
+keluarga setuju
+ttd +`,
+
+ "Tanda Kegawatan Pasien Non Op": `- Demam tinggi (>38C) atau menggigil
+- Sesak napas atau napas cepat
+- Nyeri dada mendadak
+- Pingsan atau penurunan kesadaran
+- Nyeri hebat
+- Perdarahan aktif (luka operasi)
+- Bengkak pada tungkai disertai nyeri
+- Kejang
+- Tidak bisa makan/minum
+- Penurunan jumlah urin atau tidak BAK sama sekali
+Segera ke Fasilitas Kesehatan Terdekat`,
+ "Tanda Kegawatan Pasien Op": `- Demam tinggi (>38C) atau menggigil
+- Sesak napas atau napas cepat
+- Nyeri dada mendadak
+- Pingsan atau penurunan kesadaran
+- Nyeri hebat
+- Perdarahan aktif (luka operasi)
+- Bengkak pada tungkai disertai nyeri
+- Kejang
+- Tidak bisa makan/minum
+- Luka operasi menjadi merah, bengkak, bernanah, atau berbau
+- Penurunan jumlah urin atau tidak BAK sama sekali
+Segera ke Fasilitas Kesehatan Terdekat`,
+ "Edukasi": `- Kontrol ulang tepat waktu
+- Minum obat sesuai dosis dan jadwal
+- Makan makanan bergizi seimbang sesuai kondisi Kesehatan`,
+ "Pemeriksaan Fisik": `Kep: CA (-/-), SI (-/-)
+Leher: lnn ttb
+Pulmo: SDV reg (+/+), rh (-/-), wh (-/-)
+Cor: S1 S2 reg, murmur (-), gallop (-)
+Abd: flat, supel, BU (+), NT (-)
+Eks: AH (+/+), WPK <2s`
+};
+// Grup template — isi teks yang belum ada nanti tinggal ditambahkan di ISI di atas
+const GRUP = [
+ ["IGD", ["Demam","Nyeri Kepala","Pusing Berputar","Penurunan Kesadaran","Nyeri Dada","Sesak Paru","Sesak Kardio","Nyeri Ulu Hati","Nyeri Perut","Nyeri Pinggang","Mual Muntah","Diare","Kelemahan Anggota Gerak","Ranap"]],
+ ["IC", ["ICU","HCU","Antikoagulan","Tindakan","Anestesi","Transfusi","HD dan Transfusi","Kontras"]],
+ ["Kegawatan", ["Mapping ICU","Intubasi","RJP","Meninggal","Laporan Meninggal"]],
+ ["Bangsal", ["Tanda Kegawatan Pasien Non Op","Tanda Kegawatan Pasien Op","Edukasi","Pemeriksaan Fisik"]],
+ ["Poli", ["Pemfis Indo","Pemfis Inggris","Kesimpulan Indo","Kesimpulan Inggris","Saran Indo","Saran Inggris"]]
+];
+const tpl = $('#tpl');
+tpl.innerHTML = GRUP.map(([g,items],gi)=>`<div class="grp"><h2>${g}</h2><div class="chips">${items.map((n,ii)=>{
+  const b=`<button class="chip${ISI[n]?'':' kosong'}" type="button" data-g="${gi}" data-i="${ii}"></button>`;
+  return JAM[n] ? `<div class="jrow">${b}<input class="jam" id="jam-${ii}-${gi}" inputmode="numeric" placeholder="jam" aria-label="${JAM[n]}" title="${JAM[n]} — kosong = jam sekarang"></div>` : b;
+}).join('')}</div></div>`).join('');
+tpl.querySelectorAll('.chip').forEach(b=>{
+  const nama = GRUP[b.dataset.g][1][b.dataset.i];
+  b.textContent = nama;
+  b.addEventListener('click', async()=>{
+    let isi = ISI[nama];
+    if(!isi) return toast(nama+' — template belum diisi');
+    if(typeof isi==='function'){
+      const inp=b.parentElement.querySelector('.jam'); const t=bacaJam(inp.value);
+      if(t===null){ inp.focus(); return toast('Format jam salah — contoh 12.30'); }
+      isi = isi(t);
+    }
+    if(await copy(isi)){ flash(b); toast('Tersalin: '+nama); } else toast('Gagal menyalin');
+  });
+});
+
+// Salam P/S/SO/M — otomatis sesuai jam, bisa diganti
+let salam = 'pagi';
+const segBtns = [...document.querySelectorAll('#seg button')];
+const setSalam = v => { salam=v; segBtns.forEach(b=>b.setAttribute('aria-pressed', b.dataset.v===v)); };
+const autoSalam = () => { const h=new Date().getHours(); setSalam(h>=4&&h<11?'pagi':h<15&&h>=11?'siang':h>=15&&h<18?'sore':'malam'); };
+segBtns.forEach(b=>b.addEventListener('click',()=>setSalam(b.dataset.v)));
+autoSalam();
+
+// Fungsi format — sama dengan fungsiGlobal.js
+const lines = s => s.split('\n').map(l=>l.trim()).filter(l=>l!=='');
+const fNama = s => s.trim().toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const fRapi = s => { const l=lines(s); return l.length? l.join('\n') : '-'; };
+const fKeluhan = s => { const t=s.split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').replace(/^\n+|\n+$/g,''); return t.trim()? t : '-'; };
+const fDx = s => lines(s).map(l=>'- '+l).join('\n');
+const capWord = w => w.toUpperCase()==='PO' ? 'PO' : w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+const fPlan = s => lines(s).map(l=>{
+  const k=l.split(/\s+/);
+  const a=k[0]?capWord(k[0]):'', b=k[1]?capWord(k[1]):'';
+  const rest=k.slice(2).join(' ').replace(/\bpo\b/gi,'PO');
+  return '- '+[a,b,rest].filter(Boolean).join(' ');
+}).join('\n');
+
+const F = ['nama','kelamin','umur','keluhan','ttv','pemfis','diagnosis','plan'];
+const val = id => $('#'+id).value;
+
+const penunjang = () => {
+  const p=[];
+  if($('#ckLab').checked) p.push('Hasil lab (DL, GDS, fungsi ginjal, elektrolit) terlampir');
+  if($('#ckRo').checked) p.push('Hasil rontgen thorax terlampir');
+  if($('#ckEkg').checked) p.push('Hasil EKG terlampir');
+  if($('#ckLain').checked){ const x=$('#lain').value.trim(); p.push(x?`Hasil ${x} terlampir`:'Hasil terlampir'); }
+  if($('#ckVid').checked) p.push('Video klinis terlampir');
+  return p.length ? '\n\n'+p.join('\n') : '';
+};
+const clearChecks = () => { ['ckLab','ckRo','ckEkg','ckLain','ckVid'].forEach(id=>$('#'+id).checked=false); $('#lain').value=''; };
+$('#lain').addEventListener('input', e=>{ $('#ckLain').checked = e.target.value.trim()!==''; });
+
+const isiSBAR = () =>
+`*S:*
+${fKeluhan(val('keluhan'))}
+
+*O:*
+${fRapi(val('ttv'))}
+
+${fRapi(val('pemfis'))}${penunjang()}
+
+*P:*
+Terapi IGD:
+${fPlan(val('plan'))}`;
+
+async function sbar(){
+  const adaIsi = F.some(id=>val(id).trim()!=='') || ['ckLab','ckRo','ckEkg','ckLain','ckVid'].some(id=>$('#'+id).checked);
+  let txt = '';
+  if(adaIsi) txt = isiSBAR();
+  else {
+    const n = $('#catatan').value, a = n.indexOf('*S:*');
+    if(a<0) return toast('Isi form dulu atau buat ketikan dulu');
+    const b = n.indexOf('\n\nMohon advice', a);
+    txt = (b<0 ? n.slice(a) : n.slice(a,b)).replace(/\s+$/,'');
+  }
+  toast(await copy(txt) ? 'SBAR berhasil disalin' : 'Gagal menyalin');
+}
+
+async function buat(){
+  const txt =
+`Selamat ${salam} dokter
+Mohon maaf mengganggu waktunya
+Dengan DU Alifi dari IGD
+Izin melaporkan pasien baru IGD RSA UGM:
+
+*${fNama(val('nama'))}, ${val('kelamin').trim().toUpperCase()}, ${val('umur').trim()} th*
+*Dx:*
+${fDx(val('diagnosis'))}
+
+${isiSBAR()}
+
+Mohon advice dan arahan selanjutnya dokter
+Maturnuwun dokter`;
+  $('#catatan').value = txt;
+  save();
+  const ok = await copy(txt);
+  toast(ok ? 'Ketikan berhasil disalin' : 'Ketikan dibuat — salin manual dari panel kanan');
+  F.forEach(id=>$('#'+id).value='');
+  clearChecks();
+  autoSalam();
+  $('#nama').focus();
+}
+
+$('#form').addEventListener('submit', e=>{ e.preventDefault(); buat(); });
+document.addEventListener('keydown', e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter' && e.target.id!=='catatan'){ e.preventDefault(); buat(); } });
+$('#sbar').addEventListener('click', sbar);
+$('#reset').addEventListener('click', ()=>{ F.forEach(id=>$('#'+id).value=''); clearChecks(); autoSalam(); toast('Form dikosongkan'); $('#nama').focus(); });
+
+// Panel kanan: salin, kosongkan, simpan di browser
+const KEY='ketikanIgd.catatan';
+const save = () => { try{ localStorage.setItem(KEY,$('#catatan').value); }catch(_){} };
+try{ const v=localStorage.getItem(KEY); if(v) $('#catatan').value=v; }catch(_){}
+$('#catatan').addEventListener('input', save);
+$('#salin').addEventListener('click', async()=>{ const v=$('#catatan').value; if(!v.trim()) return toast('Panel masih kosong'); toast(await copy(v)?'Tersalin':'Gagal menyalin'); });
+$('#kosong').addEventListener('click', ()=>{ $('#catatan').value=''; save(); toast('Panel dikosongkan'); });
+}
+</script>
+</body>
+</html>
