@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ketikan RSA</title>
-<meta name="claude:search" content="A clean, minimal emergency-department note tool. Tap normal physical-exam phrases in a vertical list to copy them, fill patient identity, complaints, vitals, exam, diagnosis and plan, tick attached lab, chest X-ray, ECG, other test or clinical video results, copy grouped ready-made templates (IGD, IC, emergency, ward, clinic) from a full-width panel below, then generate a formatted consult report or copy just its SBAR body that is copied to the clipboard and shown in a side notepad. Soft, low-glare grey two-column layout with one muted teal accent, like a tidy clinical form.">
+<meta name="claude:search" content="A clean, minimal emergency-department note tool. Tap normal physical-exam phrases in a vertical list to copy them, fill patient identity, complaints, vitals, exam, diagnosis and plan, tick attached lab, chest X-ray, ECG, other test or clinical video results, search and copy grouped ready-made templates (IGD, IC, emergency, ward, clinic) from a full-width panel below, then generate a formatted consult report or copy just its SBAR body that is copied to the clipboard and shown in a side notepad. Soft, low-glare grey two-column layout with one muted teal accent, like a tidy clinical form.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -146,6 +146,12 @@ form{display:flex;flex-direction:column;gap:12px;margin:0}
 
 <style>
 .tplcard{margin-top:18px}
+.tplhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tplhead .lbl{margin:0}
+#cari{flex:1;max-width:360px;min-width:180px;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+#cari:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accSoft)}
+.nihil{color:var(--mute);font-size:14px;margin:0 0 6px}
+.grp[hidden],.tplgrid [hidden]{display:none!important}
 .tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px 16px;align-items:start}
 .grp h2{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 8px;letter-spacing:.02em}
 .jrow{display:flex;gap:6px}.jrow .chip{flex:1}
@@ -155,7 +161,11 @@ form{display:flex;flex-direction:column;gap:12px;margin:0}
 .chip.kosong:hover{border-color:light-dark(#b09c7c,#6b5c47)}
 </style>
   <section class="card tplcard" aria-label="Template salin cepat">
-    <p class="lbl">Template — klik untuk salin</p>
+    <div class="tplhead">
+      <p class="lbl">Template — klik untuk salin</p>
+      <input type="search" id="cari" placeholder="Cari template…" aria-label="Cari template" autocomplete="off">
+    </div>
+    <p class="nihil" id="nihil" hidden>Tidak ada template yang cocok.</p>
     <div class="tplgrid" id="tpl"></div>
   </section>
 </div>
@@ -581,6 +591,24 @@ tpl.querySelectorAll('.chip').forEach(b=>{
     if(await copy(isi)){ flash(b); toast('Tersalin: '+nama); } else toast('Gagal menyalin');
   });
 });
+
+// Cari template — cocokkan nama dan isi, abaikan besar-kecil huruf
+const norm = t => t.toLowerCase().replace(/\s+/g,' ').trim();
+$('#cari').addEventListener('input', e=>{
+  const q = norm(e.target.value); let total=0;
+  tpl.querySelectorAll('.grp').forEach(g=>{
+    let ada=0;
+    g.querySelectorAll('.chip').forEach(b=>{
+      const nama = GRUP[b.dataset.g][1][b.dataset.i];
+      const isi = typeof ISI[nama]==='string' ? ISI[nama] : '';
+      const cocok = !q || norm(nama).includes(q) || norm(g.querySelector('h2').textContent).includes(q) || norm(isi).includes(q);
+      (b.closest('.jrow')||b).hidden = !cocok; if(cocok) ada++;
+    });
+    g.hidden = !ada; total+=ada;
+  });
+  $('#nihil').hidden = total>0;
+});
+$('#cari').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.target.value=''; e.target.dispatchEvent(new Event('input')); } });
 
 // Salam P/S/SO/M — otomatis sesuai jam, bisa diganti
 let salam = 'pagi';
